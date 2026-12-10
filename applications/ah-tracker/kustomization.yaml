@@ -1,0 +1,10 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ah-tracker.yaml
+  - data-pvc.yaml
+  - httproute.yaml
+images:
+  - name: ghcr.io/jspaulsen/wow-forever-ah-tracker
+    newName: ghcr.io/jspaulsen/wow-forever-ah-tracker
+    newTag: sha-f61c205e8fad1bf317f782ebc09213dfd629bc05

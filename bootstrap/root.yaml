@@ -12,6 +12,8 @@ spec:
           - path: applications/*
           - path: applications/herald
             exclude: true
+          - path: applications/ah-tracker
+            exclude: true
   template:
     metadata:
       name: '{{path.basename}}'

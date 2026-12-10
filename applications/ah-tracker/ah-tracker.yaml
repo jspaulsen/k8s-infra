@@ -1,0 +1,86 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ah-tracker
+  namespace: ah-tracker
+spec:
+  revisionHistoryLimit: 3
+  # Exactly one replica: SQLite has one writer, the login throttle is in memory and
+  # each replica would run its own poll loop. Recreate so two pods never overlap.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: ah-tracker
+  template:
+    metadata:
+      labels:
+        app: ah-tracker
+    spec:
+      # The ghcr package is private; see docs/ah-tracker-deployment.md.
+      imagePullSecrets:
+        - name: ghcr-pull
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+      containers:
+        - name: ah-tracker
+          image: ghcr.io/jspaulsen/wow-forever-ah-tracker:latest
+          ports:
+            - containerPort: 8000
+          env:
+            - name: DATA_DIR
+              value: /data
+            - name: PORT
+              value: "8000"
+            # Requests arrive from the cloudflared pod; trust its X-Forwarded-Proto so
+            # cookies get the Secure flag.
+            - name: FORWARDED_ALLOW_IPS
+              value: "10.42.0.0/16"
+            # First admin, only used while the database has no users. Optional so the
+            # keys can be dropped from the secret once the admin exists.
+            - name: ADMIN_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: ah-tracker-secrets
+                  key: ADMIN_USERNAME
+                  optional: true
+            - name: ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: ah-tracker-secrets
+                  key: ADMIN_PASSWORD
+                  optional: true
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: ah-tracker-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ah-tracker
+  namespace: ah-tracker
+spec:
+  selector:
+    app: ah-tracker
+  ports:
+    - port: 80
+      targetPort: 8000

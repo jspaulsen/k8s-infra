@@ -1,0 +1,24 @@
+apiVersion: argocd-image-updater.argoproj.io/v1alpha1
+kind: ImageUpdater
+metadata:
+  name: ah-tracker
+  namespace: argocd
+spec:
+  applicationRefs:
+    - namePattern: ah-tracker
+      writeBackConfig:
+        method: git:secret:argocd/argocd-image-updater-ssh
+        gitConfig:
+          branch: main
+          repository: git@github.com:jspaulsen/k8s-infra.git
+          writeBackTarget: kustomization
+      images:
+        - alias: ah-tracker
+          imageName: ghcr.io/jspaulsen/wow-forever-ah-tracker
+          commonUpdateSettings:
+            updateStrategy: newest-build
+            allowTags: regexp:^sha-[0-9a-f]+$
+            pullSecret: pullsecret:argocd/ghcr-pull
+          manifestTargets:
+            kustomize:
+              name: ghcr.io/jspaulsen/wow-forever-ah-tracker
