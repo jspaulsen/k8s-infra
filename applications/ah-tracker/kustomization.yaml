@@ -7,4 +7,4 @@ resources:
 images:
   - name: ghcr.io/jspaulsen/wow-forever-ah-tracker
     newName: ghcr.io/jspaulsen/wow-forever-ah-tracker
-    newTag: sha-e12150832fb437dc8a4ed805fd78b16c5a38cec1
+    newTag: sha-d152113b68d5f996c3f0e5bb89cbe4dc8a32a8f0
