@@ -1,0 +1,10 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - docket.yaml
+  - data-pvc.yaml
+  - httproute.yaml
+images:
+  - name: ghcr.io/jspaulsen/docket
+    newName: ghcr.io/jspaulsen/docket
+    newTag: sha-a1c95d44568b5d4e652465e4c395931d159918fd

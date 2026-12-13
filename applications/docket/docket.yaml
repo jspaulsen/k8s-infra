@@ -1,0 +1,85 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: docket
+  namespace: docket
+spec:
+  revisionHistoryLimit: 3
+  # Exactly one replica: SQLite has one writer. Recreate so two pods never overlap.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: docket
+  template:
+    metadata:
+      labels:
+        app: docket
+    spec:
+      # The ghcr package is private; see docs/docket-deployment.md.
+      imagePullSecrets:
+        - name: ghcr-pull
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+      containers:
+        - name: docket
+          image: ghcr.io/jspaulsen/docket:latest
+          ports:
+            - containerPort: 8000
+          env:
+            - name: DATA_DIR
+              value: /data
+            - name: PORT
+              value: "8000"
+            # Requests arrive from the cloudflared pod; trust its X-Forwarded-Proto so
+            # cookies get the Secure flag.
+            - name: FORWARDED_ALLOW_IPS
+              value: "10.42.0.0/16"
+            # First admin, only used while the database has no users. Optional so the
+            # keys can be dropped from the secret once the admin exists.
+            - name: ADMIN_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: docket-secrets
+                  key: ADMIN_USERNAME
+                  optional: true
+            - name: ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: docket-secrets
+                  key: ADMIN_PASSWORD
+                  optional: true
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: docket-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: docket
+  namespace: docket
+spec:
+  selector:
+    app: docket
+  ports:
+    - port: 80
+      targetPort: 8000
