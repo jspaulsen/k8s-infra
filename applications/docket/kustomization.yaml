@@ -7,4 +7,4 @@ resources:
 images:
   - name: ghcr.io/jspaulsen/docket
     newName: ghcr.io/jspaulsen/docket
-    newTag: sha-46b1cf1f79334bb01be8c9bc0285cbaaabd0c532
+    newTag: sha-ee8ec059bfff19b651cc70484a5752a9cecd4451
